@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Attendance | Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+      --bg: #f3f4f6;
+      --radius: 0.85rem;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Poppins, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: #111827;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #fff;
+      box-shadow: var(--shadow);
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #374151;
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    nav a:hover {
+      color: var(--accent-dark);
+    }
+
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-toggle {
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+      background: none;
+      border: none;
+      color: #374151;
+    }
+
+    .dropdown-toggle:hover {
+      color: var(--accent-dark);
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: 120%;
+      left: 0;
+      background: white;
+      box-shadow: var(--shadow);
+      border-radius: 0.5rem;
+      display: none;
+      flex-direction: column;
+      min-width: 220px;
+      z-index: 10;
+    }
+
+    .dropdown-menu a {
+      padding: 0.5rem 1rem;
+      color: #374151;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .dropdown-menu a:hover {
+      background: #e8f5e9;
+      color: var(--accent-dark);
+    }
+
+    .dropdown:hover .dropdown-menu {
+      display: flex;
+    }
+
+    main {
+      padding: 2rem;
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      flex: 1;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.6rem;
+      text-align: center;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 2.6rem;
+      color: var(--accent);
+    }
+
+    .card span {
+      font-size: 0.95rem;
+      color: #4b5563;
+    }
+
+    .table-wrap {
+      grid-column: 1 / -1;
+      overflow-x: auto;
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .del-btn:hover {
+      color: #b91c1c;
+    }
+
+    .download-btn {
+      padding: 0.5rem 1rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .download-btn:hover {
+      background: var(--accent-dark);
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.2rem 1rem;
+      background: linear-gradient(to right, #d1fae5, #bbf7d0); /* soft green gradient */
+      color: #065f46; /* dark green text */
+      font-size: 0.9rem;
+      border-top: 1px solid #a7f3d0;
+      font-weight: 500;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      nav {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      table, th, td {
+        font-size: 0.8rem;
+      }
+
+      .card h2 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dashboard - <span id="yearNow"></span></h1>
+    <nav>
+      <a href="qrcode.html">Generate QR</a>
+      <a href="attendance.html">Scanner</a>
+      <a href="report.html">Report</a>
+      <div class="dropdown">
+        <button class="dropdown-toggle">Filter by Course/Year/Section ⌄</button>
+        <div class="dropdown-menu" id="filterMenu"></div>
+      </div>
+      <a href="index.html" onclick="logout()">Logout</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2 id="totalParticipants">0</h2>
+      <span>Registered Students</span>
+    </div>
+    <div class="table-wrap">
+      <div class="top-bar">
+        <strong>Student List</strong>
+        <button class="download-btn" onclick="downloadExcel()">⬇ Download Excel</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Fullname</th><th>Course</th><th>Year</th><th>Section</th><th>Phone Number</th><th>Action</th></tr>
+        </thead>
+        <tbody id="partBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    <p>Developed by <strong>+Yoshi+</strong> | 2025</p>
+  </footer>
+
+  <script>
+    const partBody = document.getElementById('partBody');
+    const totalCount = document.getElementById('totalParticipants');
+    const yearNow = document.getElementById('yearNow');
+    const filterMenu = document.getElementById('filterMenu');
+
+    let currentFilter = { course: '', year: '', section: '' };
+
+    yearNow.textContent = new Date().getFullYear();
+    render();
+
+    window.addEventListener('storage', e => {
+      if (e.key === 'qr_participants') render();
+    });
+
+    function render() {
+      let list = JSON.parse(localStorage.getItem('qr_participants') || '[]');
+      generateDropdown(list);
+
+      if (currentFilter.course && currentFilter.year && currentFilter.section) {
+        list = list.filter(p =>
+          p.course === currentFilter.course &&
+          p.year === currentFilter.year &&
+          p.section === currentFilter.section
+        );
+      }
+
+      list.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+      totalCount.textContent = list.length;
+
+      partBody.innerHTML = '';
+      if (list.length) {
+        list.forEach((p, i) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td>${p.name}</td>
+            <td>${p.course || ''}</td>
+            <td>${p.year}</td>
+            <td>${p.section}</td>
+            <td>${p.phone || ''}</td>
+            <td><button class="del-btn" onclick="removeParticipant('${p.code}')">🗑</button></td>
+          `;
+          partBody.appendChild(tr);
+        });
+      } else {
+        partBody.innerHTML = '<tr><td colspan="7">No participants found.</td></tr>';
+      }
+    }
+
+    function generateDropdown(data) {
+      const map = {};
+      data.forEach(p => {
+        if (p.course && p.year && p.section) {
+          const key = `${p.course}|||${p.year}|||${p.section}`;
+          map[key] = true;
+        }
+      });
+
+      filterMenu.innerHTML = `<a href="#" onclick="filter('', '', '')">All Courses</a>`;
+      Object.keys(map).sort().forEach(key => {
+        const [course, year, section] = key.split('|||');
+        const label = `${course} - ${year} - ${section}`;
+        const a = document.createElement('a');
+        a.href = "#";
+        a.textContent = label;
+        a.onclick = () => filter(course, year, section);
+        filterMenu.appendChild(a);
+      });
+    }
+
+    function filter(course, year, section) {
+      currentFilter = { course, year, section };
+      render();
+    }
+
+    function removeParticipant(code) {
+      if (!confirm('Delete this participant?')) return;
+      let list = JSON.parse(localStorage.getItem('qr_participants') || '[]');
+      list = list.filter(p => p.code !== code);
+      localStorage.setItem('qr_participants', JSON.stringify(list));
+      render();
+    }
+
+    function logout() {
+      localStorage.removeItem('qr_logged_in');
+      location.href = 'login.html';
+    }
+
+    function downloadExcel() {
+      let list = JSON.parse(localStorage.getItem('qr_participants') || '[]');
+      if (currentFilter.course && currentFilter.year && currentFilter.section) {
+        list = list.filter(p =>
+          p.course === currentFilter.course &&
+          p.year === currentFilter.year &&
+          p.section === currentFilter.section
+        );
+      }
+
+      if (!list.length) return alert("No data to download!");
+
+      let csv = "No,Fullname,Course,Year,Section,Phone Number\n";
+      list.forEach((p, i) => {
+        csv += `${i + 1},"${p.name}","${p.course}","${p.year}","${p.section}","${p.phone || ''}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `participants_${currentFilter.course || 'all'}_${currentFilter.year || 'all'}_${currentFilter.section || 'all'}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+</body>
+</html>

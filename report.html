@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Attendance | Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+      --bg: #f9fafb;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    body > * {
+      padding: 1rem;
+    }
+
+    .top-bar {
+      margin-bottom: 1rem;
+    }
+
+    .top-bar button {
+      padding: 0.5rem 1.2rem;
+      background: #6b7280;
+      border: none;
+      color: white;
+      border-radius: 0.5rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .top-bar button:hover {
+      background: #4b5563;
+    }
+
+    h1 {
+      text-align: center;
+      color: #374151;
+      font-size: 1.6rem;
+      margin-bottom: 1rem;
+    }
+
+    #searchInput {
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto 1.5rem;
+      display: block;
+      padding: 0.7rem 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 0.5rem;
+      font-size: 1rem;
+    }
+
+    #reportContainer {
+      flex-grow: 1;
+    }
+
+    .group {
+      background: #fff;
+      border-radius: 0.85rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+
+    .group h2 {
+      margin: 0;
+      padding: 1rem;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .group .table-wrap {
+      padding: 1rem;
+      display: none;
+    }
+
+    .group.active .table-wrap {
+      display: block;
+    }
+
+    .tools {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tools button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 0.4rem;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .tools button:hover {
+      background: var(--accent-dark);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    footer {
+      background: linear-gradient(to right, #d1fae5, #bbf7d0);
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: #065f46;
+      font-weight: 500;
+      border-top: 1px solid #a7f3d0;
+    }
+
+    @media (max-width: 600px) {
+      table, thead, tbody, tr, td, th {
+        display: block;
+      }
+
+      tr {
+        margin-bottom: 1rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+      }
+
+      td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        display: block;
+        color: #6b7280;
+        margin-bottom: 0.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button onclick="location.href='dashboard.html'">← Back to Dashboard</button>
+  </div>
+
+  <h1>Attendance Report</h1>
+  <input type="text" id="searchInput" placeholder="Search by name or phone..." />
+
+  <div id="reportContainer"></div>
+
+  <footer>Developed by <strong>+Yoshi+</strong> | 2025</footer>
+
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const reportContainer = document.getElementById('reportContainer');
+
+    const logs = JSON.parse(localStorage.getItem('qr_attendance') || '[]');
+    const participants = JSON.parse(localStorage.getItem('qr_participants') || '[]');
+
+    const grouped = {};
+    logs.forEach(log => {
+      const student = participants.find(p => p.code === log.code);
+      if (!student) return;
+
+      const key = `${student.course}|||${student.year}|||${student.section}`;
+      if (!grouped[key]) grouped[key] = [];
+
+      grouped[key].push({
+        ...student,
+        time: new Date(log.time).toLocaleString()
+      });
+    });
+
+    const sortedKeys = Object.keys(grouped).sort();
+
+    function renderReport() {
+      const keyword = searchInput.value.toLowerCase();
+      reportContainer.innerHTML = '';
+
+      if (!sortedKeys.length) {
+        reportContainer.innerHTML = '<p>No attendance records found.</p>';
+        return;
+      }
+
+      sortedKeys.forEach((key, index) => {
+        const [course, year, section] = key.split('|||');
+        const students = grouped[key].filter(s =>
+          s.name.toLowerCase().includes(keyword) ||
+          (s.phone || '').toLowerCase().includes(keyword)
+        );
+
+        if (!students.length) return;
+
+        const group = document.createElement('div');
+        group.className = 'group' + (index === 0 ? ' active' : '');
+
+        group.innerHTML = `
+          <h2 onclick="this.parentElement.classList.toggle('active')">
+            ${course} - ${year} - Section ${section} (${students.length} Attendees)
+          </h2>
+          <div class="table-wrap">
+            <div class="tools">
+              <button onclick='downloadCSV(${JSON.stringify(students).replace(/"/g, '&quot;')})'>⬇ Download CSV</button>
+              <button onclick="printGroup(this)">🖨 Print</button>
+            </div>
+            <div style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #4b5563;">
+              <strong>Total Attendance:</strong> ${students.length} student${students.length !== 1 ? 's' : ''}
+            </div>
+            <table>
+              <thead>
+                <tr><th>#</th><th>Full Name</th><th>Phone</th><th>Date & Time</th></tr>
+              </thead>
+              <tbody>
+                ${students.map((s, i) => `
+                  <tr>
+                    <td data-label="#">${i + 1}</td>
+                    <td data-label="Full Name">${s.name}</td>
+                    <td data-label="Phone">${s.phone || ''}</td>
+                    <td data-label="Date & Time">${s.time}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        reportContainer.appendChild(group);
+      });
+    }
+
+    function downloadCSV(data) {
+      const csv = [
+        "No,Full Name,Phone,Date & Time",
+        ...data.map((s, i) =>
+          `${i + 1},"${s.name}","${s.phone || ''}","${s.time}"`
+        )
+      ].join("\n");
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'attendance_report.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function printGroup(btn) {
+      const wrap = btn.closest('.table-wrap');
+      const printWindow = window.open('', '', 'width=800,height=600');
+      printWindow.document.write(`
+        <html><head><title>Print Report</title>
+        <style>
+          body { font-family: 'Poppins', sans-serif; padding: 1rem; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { padding: 0.5rem; border: 1px solid #ccc; text-align: left; }
+          th { background: #f1f5f9; }
+        </style></head><body>
+        ${wrap.innerHTML}
+        </body></html>
+      `);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+    }
+
+    searchInput.addEventListener('input', renderReport);
+    renderReport();
+  </script>
+</body>
+</html>

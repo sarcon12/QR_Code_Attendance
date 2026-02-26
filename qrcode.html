@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register + QR + Photo</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<style>
+body{font-family:Poppins,Arial,sans-serif;background:#f9fafb;margin:0;padding:1rem;display:flex;flex-direction:column;align-items:center}
+.top-bar{align-self:flex-start;margin-bottom:1rem}
+.top-bar button{padding:.5rem 1.2rem;background:#6b7280;color:#fff;border:none;border-radius:.5rem;font-size:.9rem;font-weight:500;cursor:pointer}
+.top-bar button:hover{background:#4b5563}
+h1{margin-bottom:1rem;color:#374151}
+.form-group{max-width:320px;width:100%;display:flex;flex-direction:column;gap:.75rem}
+input,select,button{padding:.7rem 1rem;font-size:1rem;border-radius:.5rem;border:1px solid #d1d5db}
+button.action{cursor:pointer;font-weight:600;background:#22c55e;color:#fff;border:none}
+button.action:hover{background:#16a34a}
+video{width:100%;max-width:320px;border-radius:.5rem;border:1px solid #d1d5db;margin-top:.5rem}
+canvas{display:none}
+#note{margin-top:1rem;color:#16a34a;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <button onclick="location.href='dashboard.html'">← Back to Dashboard</button>
+</div>
+
+<h1>Register & Capture Photo</h1>
+
+<div class="form-group">
+  <input id="name" placeholder="Full Name">
+  <select id="course">
+    <option value="">Select Course</option>
+    <option>ACT</option><option>BSIS</option><option>BEPED</option>
+  </select>
+  <select id="year">
+    <option value="">Select Year Level</option>
+    <option>1st Year</option><option>2nd Year</option>
+    <option>3rd Year</option><option>4th Year</option>
+  </select>
+  <input id="section" placeholder="Section (e.g. A, B)">
+  <input id="phone" placeholder="Phone Number (optional)" type="tel" pattern="[0-9]{11}">
+</div>
+
+<video id="camera" autoplay playsinline></video>
+<button id="snap" class="action">📸 Take Photo</button>
+<canvas id="photoCanvas" width="160" height="120"></canvas>
+
+<button id="generate" class="action">Generate & Download QR</button>
+<p id="note"></p>
+
+<script>
+const video=document.getElementById('camera');
+navigator.mediaDevices.getUserMedia({video:true})
+  .then(s=>video.srcObject=s)
+  .catch(e=>alert('Camera error: '+e));
+
+let photoData='';
+document.getElementById('snap').onclick=()=>{
+  const c=document.getElementById('photoCanvas');
+  const ctx=c.getContext('2d');
+  ctx.drawImage(video,0,0,c.width,c.height);
+  photoData=c.toDataURL('image/jpeg',0.3);
+  document.getElementById('note').textContent='✅ Photo captured';
+};
+
+document.getElementById('generate').onclick=()=>{
+  const name=document.getElementById('name').value.trim();
+  const course=document.getElementById('course').value;
+  const year=document.getElementById('year').value;
+  const section=document.getElementById('section').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const note=document.getElementById('note');
+  if(!name||!course||!year||!section) return alert('Please complete all required fields.');
+  if(!photoData) return alert('Please take a photo first.');
+  if(phone && !/^\d{11}$/.test(phone)) return alert('Phone number must be 11 digits.');
+  const payload=JSON.stringify({name,course,year,section,phone,photo:photoData});
+  const tempCanvas=document.createElement('canvas');
+  QRCode.toCanvas(tempCanvas,payload,{width:260,errorCorrectionLevel:'L'},err=>{
+    if(err) return alert('QR Generation Failed: '+err);
+    const imgURL=tempCanvas.toDataURL('image/png');
+    const link=document.createElement('a');
+    link.href=imgURL;
+    link.download=`${name.replace(/\s+/g,'_')}_QR.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    note.textContent='✅ QR generated and downloaded with embedded photo';
+    ['name','course','year','section','phone'].forEach(id=>document.getElementById(id).value='');
+    photoData='';
+  });
+};
+</script>
+</body>
+</html>

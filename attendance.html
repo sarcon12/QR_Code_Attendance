@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Attendance | Scanner</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/qr-scanner@1.4.2/qr-scanner.umd.min.js"></script>
+  <script>
+    QrScanner.WORKER_PATH = 'https://cdn.jsdelivr.net/npm/qr-scanner@1.4.2/qr-scanner-worker.min.js';
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+      --success: #10b981;
+      --error: #ef4444;
+      --bg: #f9fafb;
+      --rad: 0.85rem;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .top-bar {
+      align-self: flex-start;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .top-bar button {
+      padding: 0.5rem 1.2rem;
+      border: none;
+      border-radius: 0.5rem;
+      background: #6b7280;
+      color: #fff;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin: 1rem 0 0.5rem;
+      color: #374151;
+    }
+
+    video {
+      width: 100%;
+      max-width: 400px;
+      background: #000;
+      border-radius: var(--rad);
+      box-shadow: var(--shadow);
+    }
+
+    #status {
+      width: 100%;
+      max-width: 400px;
+      min-height: 2.6rem;
+      border-radius: var(--rad);
+      background: #fff;
+      border: 2px dashed var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+      font-size: 0.95rem;
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    #status.ok {
+      background: #ecfdf5;
+      border-color: var(--success);
+      color: #065f46;
+    }
+
+    #status.fail {
+      background: #fef2f2;
+      border-color: var(--error);
+      color: #b91c1c;
+    }
+
+    .ctrl {
+      margin-top: 1rem;
+      padding: 0.6rem 1.2rem;
+      border: none;
+      border-radius: 0.5rem;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ctrl:hover {
+      background: var(--accent-dark);
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1000px;
+      overflow-x: auto;
+      margin-top: 2rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: var(--rad);
+      box-shadow: var(--shadow);
+      background: #fff;
+    }
+
+    th, td {
+      padding: 0.65rem 1rem;
+      font-size: 0.88rem;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    footer {
+      width: 100%;
+      text-align: center;
+      margin-top: auto;
+      padding: 1.2rem 1rem;
+      background: linear-gradient(to right, #d1fae5, #bbf7d0);
+      color: #065f46;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-top: 1px solid #a7f3d0;
+    }
+
+    @media (max-width: 600px) {
+      video, #status {
+        width: 100%;
+      }
+
+      table, th, td {
+        font-size: 0.8rem;
+      }
+
+      .wrap {
+        padding: 0;
+      }
+
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button onclick="location.href='dashboard.html'">← Back to Dashboard</button>
+  </div>
+
+  <h1>QR Attendance Scanner</h1>
+  <video id="preview"></video>
+  <div id="status">Waiting for scan…</div>
+  <button class="ctrl" onclick="toggleCamera()">⏯ Start / Stop Camera</button>
+
+  <audio id="success-sound" src="success.mp3" preload="auto"></audio>
+  <audio id="fail-sound" src="fail.mp3" preload="auto"></audio>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Course</th>
+          <th>Year</th>
+          <th>Section</th>
+          <th>Phone</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody id="recent"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <p>Developed by <strong>+Yoshi+</strong> | 2025</p>
+  </footer>
+
+  <script>
+    const video = document.getElementById('preview');
+    const status = document.getElementById('status');
+    const tbody = document.getElementById('recent');
+    const successSound = document.getElementById('success-sound');
+    const failSound = document.getElementById('fail-sound');
+
+    const scanner = new QrScanner(video, result => handleScan(result.data), {
+      highlightScanRegion: true,
+      highlightCodeOutline: true
+    });
+
+    let logs = JSON.parse(localStorage.getItem('qr_attendance') || '[]');
+    renderRecent();
+
+    function handleScan(raw) {
+      const participants = JSON.parse(localStorage.getItem('qr_participants') || '[]');
+      const cleanRaw = raw.trim();
+      const parts = cleanRaw.split(/–|-/);
+      const name = parts[0]?.trim() || "";
+      const phone = parts.slice(1).join('–').trim();
+
+      let user = participants.find(p =>
+        p.name?.toLowerCase() === name.toLowerCase() &&
+        (!phone || p.phone?.toLowerCase() === phone.toLowerCase())
+      ) || participants.find(p => p.code === cleanRaw);
+
+      if (!user) {
+        failSound.play();
+        flash('❌ Unknown QR code', 'fail');
+        return;
+      }
+
+      const today = new Date().toDateString();
+      const alreadyLogged = logs.some(l => l.code === user.code && new Date(l.time).toDateString() === today);
+
+      if (alreadyLogged) {
+        failSound.play();
+        flash(`⚠ Already recorded today: ${user.name}`, 'fail');
+        return;
+      }
+
+      logs.push({ code: user.code, time: new Date().toISOString() });
+      localStorage.setItem('qr_attendance', JSON.stringify(logs));
+
+      successSound.play();
+      flash(`✅ Recorded: ${user.name}`, 'ok');
+      renderRecent();
+
+      scanner.stop();
+      status.textContent += ' | Camera stopped';
+      setTimeout(() => {
+        scanner.start();
+        status.textContent = 'Waiting for scan…';
+      }, 3000);
+    }
+
+    function renderRecent() {
+      tbody.innerHTML = '';
+      const participants = JSON.parse(localStorage.getItem('qr_participants') || '[]');
+      [...logs].reverse().slice(0, 10).forEach((r, i) => {
+        const p = participants.find(u => u.code === r.code) || {};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${p.name || 'Unknown'}</td>
+          <td>${p.course || ''}</td>
+          <td>${p.year || ''}</td>
+          <td>${p.section || ''}</td>
+          <td>${p.phone || ''}</td>
+          <td>${new Date(r.time).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function flash(msg, css) {
+      status.textContent = msg;
+      status.className = '';
+      status.classList.add(css);
+      setTimeout(() => status.className = '', 4000);
+    }
+
+    function toggleCamera() {
+      if (scanner.$isScanning) {
+        scanner.stop();
+        status.textContent = 'Camera stopped';
+      } else {
+        scanner.start();
+        status.textContent = 'Waiting for scan…';
+      }
+    }
+
+    QrScanner.hasCamera().then(hasCamera => {
+      if (hasCamera) {
+        scanner.start();
+      } else {
+        status.textContent = '❌ No camera found';
+      }
+    });
+  </script>
+</body>
+</html>
